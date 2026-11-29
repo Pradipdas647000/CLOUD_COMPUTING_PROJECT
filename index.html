@@ -1,348 +1,690 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cloud-Based CPU Scheduling & VM Resource Allocation Simulator</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>Cloud-Based CPU Scheduling &amp; VM Resource Allocation Simulator</title>
+  <link rel="stylesheet" href="styles.css?v=2" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-badge">TOPIC 5</div>
-      <div>
-        <h1>Cloud CPU Scheduling &amp; VM Resource Simulator</h1>
-        <p class="subtitle">Interactive Scheduling Gantt Visualizer • VirtualBox &amp; Amazon EC2 Resource Allocation</p>
+  <div class="app-shell">
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">☁️</div>
+        <div>
+          <div class="brand-title">CloudSched</div>
+          <div class="brand-sub">CPU &amp; VM Simulator</div>
+        </div>
       </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-label="Main Navigation">
+        <button class="nav-item active" data-tab="dashboard" role="tab" aria-selected="true">
+          <span class="nav-icon">📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-tab="scheduler" role="tab" aria-selected="false">
+          <span class="nav-icon">⚙️</span>
+          <span>CPU Scheduling</span>
+        </button>
+        <button class="nav-item" data-tab="analysis" role="tab" aria-selected="false">
+          <span class="nav-icon">📈</span>
+          <span>Performance Analysis</span>
+        </button>
+        <button class="nav-item" data-tab="vm-allocator" role="tab" aria-selected="false">
+          <span class="nav-icon">🖥️</span>
+          <span>VM Allocation</span>
+        </button>
+        <button class="nav-item" data-tab="ec2-cloud" role="tab" aria-selected="false">
+          <span class="nav-icon">🌐</span>
+          <span>AWS EC2 Cloud</span>
+        </button>
+        <button class="nav-item" data-tab="ubuntu-monitor" role="tab" aria-selected="false">
+          <span class="nav-icon">🐧</span>
+          <span>Ubuntu Monitoring</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="stack-pill">Java Spring Boot + MySQL</div>
+        <div class="stack-pill">VirtualBox • Ubuntu • AWS EC2</div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggleBtn" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <div>
+            <h1 id="pageTitle">Cloud-Based CPU Scheduling &amp; VM Resource Allocation Simulator</h1>
+            <p class="subtitle" id="pageSubtitle">Interactive OS Scheduling, Gantt Visualization &amp; Cloud Infrastructure Lab</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="backendStatusBadge" class="status-pill offline" title="Spring Boot + MySQL API status">
+            ● Client-Side Mode
+          </span>
+          <button id="resetAllBtn" class="btn btn-secondary btn-sm" type="button" title="Reset workloads and simulations to defaults">
+            ↺ Reset
+          </button>
+          <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle Dark/Light Theme" title="Toggle Dark / Light Mode">
+            ☀️
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ============================================================ -->
+        <!-- 1. DASHBOARD -->
+        <!-- ============================================================ -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Processes</div>
+              <div class="kpi-value" id="dashTotalProcesses">4</div>
+              <div class="kpi-foot" id="dashActiveAlgo">Active: FCFS</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">CPU Utilization</div>
+              <div class="kpi-value accent-emerald" id="dashCpuUtil">100.0%</div>
+              <div class="kpi-foot" id="dashThroughput">Throughput: 0.200 /u</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Avg Waiting Time</div>
+              <div class="kpi-value accent-indigo" id="dashAvgWait">5.50 u</div>
+              <div class="kpi-foot" id="dashAvgTat">Avg TAT: 10.50 u</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">VM Memory Utilization</div>
+              <div class="kpi-value accent-purple" id="dashMemUtil">0.0%</div>
+              <div class="kpi-foot" id="dashVmCount">5 VM Configs Ready</div>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-header">
+                <h2>Algorithm Performance Overview (FCFS vs SJF vs RR)</h2>
+                <button class="btn btn-secondary btn-sm" data-goto="analysis" type="button">Full Analysis →</button>
+              </div>
+              <div class="chart-box">
+                <canvas id="dashAlgoChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Simulated Cluster Memory Allocation</h2>
+                <button class="btn btn-secondary btn-sm" data-goto="vm-allocator" type="button">Manage VMs →</button>
+              </div>
+              <div class="chart-box">
+                <canvas id="dashMemChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Recent Simulation Runs</h2>
+              <span class="badge-note">Persisted to MySQL when Spring Boot is active, or LocalStorage offline</span>
+            </div>
+            <div class="table-wrap">
+              <table id="historyTable">
+                <thead>
+                  <tr>
+                    <th>Algorithm</th>
+                    <th>Processes</th>
+                    <th>Avg WT</th>
+                    <th>Avg TAT</th>
+                    <th>Avg RT</th>
+                    <th>CPU Util</th>
+                    <th>Throughput</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 2. CPU SCHEDULING SIMULATOR & GANTT CHART -->
+        <!-- ============================================================ -->
+        <section id="tab-scheduler" class="tab-panel">
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-header">
+                <h2>1. Process Workload &amp; Algorithm</h2>
+                <div class="preset-group">
+                  <select id="presetSelect" aria-label="Load sample workload">
+                    <option value="">Load Sample Workload...</option>
+                    <option value="convoy">Convoy Effect (FCFS vs SJF)</option>
+                    <option value="idle-gap">CPU Idle Gap Workload</option>
+                    <option value="rr-burst">Interactive Short + Long Jobs</option>
+                    <option value="equal-burst">Equal Burst Time Ties</option>
+                  </select>
+                  <button id="randomBtn" class="btn btn-secondary btn-sm" type="button">Randomize</button>
+                </div>
+              </div>
+
+              <div class="controls-row">
+                <div class="field">
+                  <label for="algoSelect">Scheduling Algorithm</label>
+                  <select id="algoSelect">
+                    <option value="fcfs">First Come First Serve (FCFS)</option>
+                    <option value="sjf">Shortest Job First (SJF – Non-Preemptive)</option>
+                    <option value="rr">Round Robin (RR)</option>
+                    <option value="srtf">SRTF (Preemptive SJF)</option>
+                    <option value="priority">Priority (Non-Preemptive)</option>
+                  </select>
+                </div>
+                <div class="field" id="quantumField" style="display: none;">
+                  <label for="quantumInput">Time Quantum (q)</label>
+                  <input id="quantumInput" type="number" min="1" max="50" value="2" />
+                </div>
+              </div>
+
+              <form id="addProcessForm" class="add-form" novalidate>
+                <div class="field">
+                  <label for="pidInput">Process ID</label>
+                  <input id="pidInput" type="text" placeholder="P5" maxlength="8" required />
+                </div>
+                <div class="field">
+                  <label for="arrivalInput">Arrival Time</label>
+                  <input id="arrivalInput" type="number" min="0" value="0" required />
+                </div>
+                <div class="field">
+                  <label for="burstInput">Burst Time</label>
+                  <input id="burstInput" type="number" min="1" value="4" required />
+                </div>
+                <div class="field">
+                  <label for="priorityInput">Priority</label>
+                  <input id="priorityInput" type="number" min="1" max="20" value="1" required />
+                </div>
+                <button class="btn btn-primary" type="submit">+ Add</button>
+              </form>
+              <div id="processError" class="form-error" role="alert"></div>
+
+              <div class="table-wrap">
+                <table id="processTable">
+                  <thead>
+                    <tr>
+                      <th>PID</th>
+                      <th>Arrival Time</th>
+                      <th>Burst Time</th>
+                      <th>Priority</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+
+              <div class="action-bar">
+                <button id="runSimBtn" class="btn btn-primary" type="button">▶ Run Simulation</button>
+                <button id="clearProcessesBtn" class="btn btn-danger-outline" type="button">Clear</button>
+              </div>
+            </div>
+
+            <!-- Gantt Chart Visualization -->
+            <div class="card">
+              <div class="card-header">
+                <h2>2. Dynamic Gantt Chart Visualization</h2>
+                <div class="playback-controls">
+                  <button id="playPauseBtn" class="btn btn-secondary btn-sm" type="button">▶ Play</button>
+                  <button id="stepBtn" class="btn btn-secondary btn-sm" type="button">Step</button>
+                  <button id="resetPlaybackBtn" class="btn btn-secondary btn-sm" type="button">Reset</button>
+                  <label class="speed-label">
+                    Speed
+                    <input id="speedRange" type="range" min="150" max="1200" step="50" value="500" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="sim-status-bar">
+                <span><strong>Algorithm:</strong> <span id="simAlgoLabel">FCFS</span></span>
+                <span><strong>Clock:</strong> <span id="simClock">0</span></span>
+                <span><strong>Running:</strong> <span id="simRunning">—</span></span>
+                <span><strong>Ready Queue:</strong> <span id="simReadyQueue">—</span></span>
+              </div>
+
+              <div id="ganttContainer" class="gantt-container">
+                <div class="empty-state">Add processes and click <strong>Run Simulation</strong>.</div>
+              </div>
+              <div id="ganttLegend" class="gantt-legend"></div>
+
+              <div class="metrics-grid" id="summaryMetrics"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>3. Process Execution Results</h2>
+              <span class="badge-note">CT = Completion • TAT = CT − AT • WT = TAT − BT • RT = Start − AT</span>
+            </div>
+            <div class="table-wrap">
+              <table id="metricsTable">
+                <thead>
+                  <tr>
+                    <th>PID</th>
+                    <th>Arrival (AT)</th>
+                    <th>Burst (BT)</th>
+                    <th>Start</th>
+                    <th>Completion (CT)</th>
+                    <th>Turnaround (TAT)</th>
+                    <th>Waiting (WT)</th>
+                    <th>Response (RT)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 3. PERFORMANCE ANALYSIS -->
+        <!-- ============================================================ -->
+        <section id="tab-analysis" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>FCFS vs. SJF vs. Round Robin — Performance Analysis</h2>
+                <p class="muted-text">Evaluated on your current process workload (using Time Quantum q = <span id="analysisQuantum">2</span> for Round Robin).</p>
+              </div>
+              <button id="refreshAnalysisBtn" class="btn btn-primary btn-sm" type="button">↻ Recompute Comparison</button>
+            </div>
+            <div id="analysisWinnerBanner" class="callout-banner"></div>
+          </div>
+
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-header">
+                <h2>Waiting, Turnaround &amp; Response Time</h2>
+              </div>
+              <div class="chart-box tall">
+                <canvas id="analysisTimeChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>CPU Utilization &amp; Context Switches</h2>
+              </div>
+              <div class="chart-box tall">
+                <canvas id="analysisUtilChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Algorithm Comparison Table</h2>
+            </div>
+            <div class="table-wrap">
+              <table id="comparisonTable">
+                <thead>
+                  <tr>
+                    <th>Algorithm</th>
+                    <th>Avg Waiting Time</th>
+                    <th>Avg Turnaround Time</th>
+                    <th>Avg Response Time</th>
+                    <th>CPU Utilization</th>
+                    <th>Throughput</th>
+                    <th>Context Switches</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 4. VIRTUAL MACHINE RESOURCE ALLOCATION -->
+        <!-- ============================================================ -->
+        <section id="tab-vm-allocator" class="tab-panel">
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-header">
+                <h2>1. Configure Virtual Machines</h2>
+                <button id="loadVmPresetsBtn" class="btn btn-secondary btn-sm" type="button">Load Defaults</button>
+              </div>
+              <form id="addVmForm" class="vm-form" novalidate>
+                <div class="field">
+                  <label for="vmNameInput">VM Name</label>
+                  <input id="vmNameInput" type="text" placeholder="Ubuntu-Worker-01" required />
+                </div>
+                <div class="field">
+                  <label for="vmProviderInput">Platform / Hypervisor</label>
+                  <select id="vmProviderInput">
+                    <option value="Oracle VirtualBox">Oracle VirtualBox</option>
+                    <option value="Amazon EC2">Amazon EC2</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="vmTypeInput">Instance Type</label>
+                  <input id="vmTypeInput" type="text" placeholder="t3.small / Custom VM" value="Custom Type-2 VM" required />
+                </div>
+                <div class="field">
+                  <label for="vmCpuInput">CPU Cores (vCPU)</label>
+                  <input id="vmCpuInput" type="number" min="1" max="64" value="2" required />
+                </div>
+                <div class="field">
+                  <label for="vmRamInput">RAM (GB)</label>
+                  <input id="vmRamInput" type="number" min="0.5" max="256" step="0.5" value="4" required />
+                </div>
+                <div class="field">
+                  <label for="vmStorageInput">Storage (GB)</label>
+                  <input id="vmStorageInput" type="number" min="8" max="2000" value="40" required />
+                </div>
+                <div class="field">
+                  <label for="vmOsInput">Operating System</label>
+                  <input id="vmOsInput" type="text" value="Ubuntu 24.04 LTS" required />
+                </div>
+                <button class="btn btn-primary" type="submit">+ Save VM Config</button>
+              </form>
+              <div id="vmError" class="form-error" role="alert"></div>
+
+              <div class="table-wrap">
+                <table id="vmConfigTable">
+                  <thead>
+                    <tr>
+                      <th>VM Name</th>
+                      <th>Platform</th>
+                      <th>vCPU</th>
+                      <th>RAM</th>
+                      <th>Storage</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>2. VM Configuration Comparison Chart</h2>
+              </div>
+              <div class="chart-box tall">
+                <canvas id="vmCompareChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>3. Workload Placement Simulation (First-Fit / Best-Fit / Worst-Fit)</h2>
+              <div class="controls-inline">
+                <select id="allocationPolicySelect" aria-label="Allocation Policy">
+                  <option value="first-fit">First-Fit</option>
+                  <option value="best-fit">Best-Fit (Min Slack)</option>
+                  <option value="worst-fit">Worst-Fit (Load Spread)</option>
+                </select>
+                <button id="runVmAllocBtn" class="btn btn-primary btn-sm" type="button">Allocate Workloads</button>
+              </div>
+            </div>
+            <div class="grid-two">
+              <div>
+                <form id="addTaskForm" class="add-form">
+                  <div class="field">
+                    <label for="taskNameInput">Workload Name</label>
+                    <input id="taskNameInput" type="text" placeholder="SpringBoot-API" required />
+                  </div>
+                  <div class="field">
+                    <label for="taskCpuInput">vCPU</label>
+                    <input id="taskCpuInput" type="number" min="1" max="16" value="1" required />
+                  </div>
+                  <div class="field">
+                    <label for="taskRamInput">RAM (GB)</label>
+                    <input id="taskRamInput" type="number" min="0.5" max="64" step="0.5" value="1" required />
+                  </div>
+                  <button class="btn btn-secondary" type="submit">+ Add Task</button>
+                </form>
+                <div class="table-wrap">
+                  <table id="vmTaskTable">
+                    <thead>
+                      <tr>
+                        <th>Workload</th>
+                        <th>vCPU</th>
+                        <th>RAM (GB)</th>
+                        <th>Assigned VM</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <div id="vmHostCards" class="vm-host-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 5. AWS EC2 CLOUD -->
+        <!-- ============================================================ -->
+        <section id="tab-ec2-cloud" class="tab-panel">
+          <div class="disclaimer-banner">
+            <strong>Data Transparency Notice:</strong> The EC2 instance specifications below are reference configurations for academic comparison. Simulated metrics elsewhere in this app do <strong>not</strong> represent live AWS CloudWatch telemetry. Use the Experiment Logbook below to record real measurements from your own AWS EC2 console or SSH session.
+          </div>
+
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-header">
+                <h2>What is Amazon EC2?</h2>
+              </div>
+              <div class="info-prose">
+                <p><strong>Amazon Elastic Compute Cloud (EC2)</strong> provides scalable virtual servers (instances) in the AWS cloud, powered by Type-1 bare-metal hypervisors (AWS Nitro System / Xen).</p>
+                <ul class="clean-list">
+                  <li><strong>AMI (Amazon Machine Image):</strong> Pre-configured OS template (e.g., Ubuntu Server 24.04 LTS).</li>
+                  <li><strong>vCPU &amp; Memory:</strong> Virtualized compute slices allocated on physical AWS host servers.</li>
+                  <li><strong>EBS (Elastic Block Store):</strong> Persistent network-attached SSD storage volumes.</li>
+                  <li><strong>Security Groups:</strong> Stateful virtual firewall rules controlling inbound/outbound ports (SSH 22, HTTP 80, API 8081).</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Example EC2 Instance Configurations</h2>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Instance Type</th>
+                      <th>vCPU</th>
+                      <th>RAM</th>
+                      <th>EBS Storage</th>
+                      <th>Category &amp; Use Case</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>t2.micro</strong></td><td>1</td><td>1 GB</td><td>8–30 GB gp3</td><td>Free Tier • Light web/lab testing</td></tr>
+                    <tr><td><strong>t3.small</strong></td><td>2</td><td>2 GB</td><td>20 GB gp3</td><td>Burstable • Spring Boot + Nginx</td></tr>
+                    <tr><td><strong>t3.medium</strong></td><td>2</td><td>4 GB</td><td>30 GB gp3</td><td>Balanced • MySQL + Backend API</td></tr>
+                    <tr><td><strong>c5.large</strong></td><td>2</td><td>4 GB</td><td>50 GB gp3</td><td>Compute Optimized • CPU benchmarks</td></tr>
+                    <tr><td><strong>m5.xlarge</strong></td><td>4</td><td>16 GB</td><td>100 GB gp3</td><td>General Purpose • Multi-VM workloads</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Actual AWS EC2 &amp; VirtualBox Experiment Logbook</h2>
+              <span class="badge-note">Record real measurements from `top` / `free -h` / CloudWatch</span>
+            </div>
+            <form id="experimentForm" class="exp-form" novalidate>
+              <div class="field">
+                <label for="expEnv">Environment</label>
+                <select id="expEnv">
+                  <option value="Amazon EC2">Amazon EC2</option>
+                  <option value="Oracle VirtualBox">Oracle VirtualBox</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="expInstanceId">Instance ID / VM Name</label>
+                <input id="expInstanceId" type="text" placeholder="i-0abc123456789" required />
+              </div>
+              <div class="field">
+                <label for="expInstanceType">Instance Type / Spec</label>
+                <input id="expInstanceType" type="text" placeholder="t2.micro" required />
+              </div>
+              <div class="field">
+                <label for="expRegion">AWS Region / Host</label>
+                <input id="expRegion" type="text" placeholder="ap-south-1" required />
+              </div>
+              <div class="field">
+                <label for="expCommand">Workload Command</label>
+                <input id="expCommand" type="text" placeholder="stress-ng --cpu 1 --timeout 30s" required />
+              </div>
+              <div class="field">
+                <label for="expCpu">Measured CPU (%)</label>
+                <input id="expCpu" type="number" min="0" max="100" step="0.1" value="85.0" required />
+              </div>
+              <div class="field">
+                <label for="expRam">Measured RAM (%)</label>
+                <input id="expRam" type="number" min="0" max="100" step="0.1" value="54.0" required />
+              </div>
+              <div class="field full-span">
+                <label for="expNotes">Observation Notes</label>
+                <input id="expNotes" type="text" placeholder="e.g., Observed CPU credit usage and load average 1.12" />
+              </div>
+              <button class="btn btn-primary" type="submit">+ Log Experiment</button>
+            </form>
+            <div id="expError" class="form-error" role="alert"></div>
+
+            <div class="table-wrap">
+              <table id="experimentTable">
+                <thead>
+                  <tr>
+                    <th>Environment</th>
+                    <th>Instance / VM</th>
+                    <th>Type</th>
+                    <th>Region / Host</th>
+                    <th>Command</th>
+                    <th>CPU %</th>
+                    <th>RAM %</th>
+                    <th>Notes</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- 6. UBUNTU MONITORING & VIRTUALBOX -->
+        <!-- ============================================================ -->
+        <section id="tab-ubuntu-monitor" class="tab-panel">
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-header">
+                <h2>Running Ubuntu in Oracle VirtualBox</h2>
+              </div>
+              <div class="info-prose">
+                <p><strong>Oracle VirtualBox</strong> is a Type-2 hypervisor that runs on top of your host OS (Windows/macOS/Linux) to create isolated Ubuntu Linux VMs.</p>
+                <ol class="clean-list">
+                  <li><strong>Create VM:</strong> Allocate 2 vCPUs, 4 GB RAM, and a 40 GB VDI virtual disk.</li>
+                  <li><strong>Install Ubuntu 24.04 LTS:</strong> Mount the Ubuntu ISO and complete installation.</li>
+                  <li><strong>Networking:</strong> Use <em>NAT</em> (with port forwarding 8080/8081) or <em>Bridged Adapter</em> to access the simulator from your host browser.</li>
+                  <li><strong>Guest Additions:</strong> Install VirtualBox Guest Additions for shared clipboard and better display scaling.</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>CPU &amp; Memory Monitoring Concepts</h2>
+              </div>
+              <div class="info-prose">
+                <ul class="clean-list">
+                  <li><strong>User vs. System CPU (<code>%us</code> / <code>%sy</code>):</strong> Time spent executing application code vs. Linux kernel syscalls and scheduling.</li>
+                  <li><strong>Load Average:</strong> Average number of runnable + uninterruptible processes over 1, 5, and 15 minutes.</li>
+                  <li><strong>Available Memory vs. Free:</strong> Linux uses unused RAM for page cache; <code>available</code> in <code>free -h</code> shows how much RAM can be reclaimed immediately.</li>
+                  <li><strong>Disk &amp; Storage (<code>df -h</code>):</strong> Monitors root filesystem capacity to prevent database or log exhaustion.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Essential Ubuntu Resource Monitoring Commands</h2>
+              <span class="badge-note">Click Copy to run these inside your VirtualBox Ubuntu VM or AWS EC2 instance</span>
+            </div>
+            <div class="cmd-grid" id="ubuntuCmdGrid">
+              <div class="cmd-card">
+                <div class="cmd-head">
+                  <code>top</code>
+                  <button class="btn btn-secondary btn-sm copy-cmd-btn" data-cmd="top" type="button">Copy</button>
+                </div>
+                <p>Real-time process viewer showing CPU%, memory%, load average, and running tasks.</p>
+                <pre class="cmd-output">top - 18:40:12 up 1:15,  1 user,  load average: 0.42, 0.38, 0.31
+%Cpu(s):  6.2 us,  1.8 sy,  0.0 ni, 91.8 id,  0.2 wa
+MiB Mem :   3920.5 total,   1842.1 free,   1105.4 used,    973.0 buff/cache</pre>
+              </div>
+
+              <div class="cmd-card">
+                <div class="cmd-head">
+                  <code>htop</code>
+                  <button class="btn btn-secondary btn-sm copy-cmd-btn" data-cmd="htop" type="button">Copy</button>
+                </div>
+                <p>Interactive color-coded CPU core bars, memory/swap meters, and process tree view.</p>
+                <pre class="cmd-output">  1  [|||||||||                28.4%]   Tasks: 112, 2 thr; 1 running
+  2  [||||||                   19.1%]   Load average: 0.42 0.38 0.31
+  Mem[|||||||||||||      1.08G/3.83G]   Swp[|              0K/2.00G]</pre>
+              </div>
+
+              <div class="cmd-card">
+                <div class="cmd-head">
+                  <code>free -h</code>
+                  <button class="btn btn-secondary btn-sm copy-cmd-btn" data-cmd="free -h" type="button">Copy</button>
+                </div>
+                <p>Displays total, used, free, shared, buff/cache, and available RAM in human-readable units.</p>
+                <pre class="cmd-output">               total        used        free      shared  buff/cache   available
+Mem:           3.8Gi       1.1Gi       1.8Gi        14Mi       973Mi       2.5Gi
+Swap:          2.0Gi          0B       2.0Gi</pre>
+              </div>
+
+              <div class="cmd-card">
+                <div class="cmd-head">
+                  <code>lscpu</code>
+                  <button class="btn btn-secondary btn-sm copy-cmd-btn" data-cmd="lscpu" type="button">Copy</button>
+                </div>
+                <p>Reports CPU architecture, allocated vCPU count, threads per core, and hypervisor vendor.</p>
+                <pre class="cmd-output">Architecture:             x86_64
+CPU(s):                   2
+Hypervisor vendor:        KVM / VirtualBox
+Model name:               Intel(R) Core(TM) i5 / Xeon</pre>
+              </div>
+
+              <div class="cmd-card">
+                <div class="cmd-head">
+                  <code>df -h</code>
+                  <button class="btn btn-secondary btn-sm copy-cmd-btn" data-cmd="df -h" type="button">Copy</button>
+                </div>
+                <p>Checks mounted filesystem sizes, used space, available storage, and mount points.</p>
+                <pre class="cmd-output">Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        39G  9.4G   28G  26% /
+tmpfs           1.9G     0  1.9G   0% /dev/shm</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="scheduler" role="tab" aria-selected="true">CPU Scheduling Simulator</button>
-      <button class="tab-btn" data-tab="vm-allocator" role="tab" aria-selected="false">VM Resource Allocation</button>
-      <button class="tab-btn" data-tab="cloud-lab" role="tab" aria-selected="false">VirtualBox vs. EC2 Lab</button>
-    </nav>
-  </header>
+  </div>
 
-  <main class="container">
-    <!-- TAB 1: CPU SCHEDULING SIMULATOR -->
-    <section id="tab-scheduler" class="tab-panel active">
-      <div class="grid-two">
-        <!-- Left Column: Controls & Process Input -->
-        <div class="card">
-          <div class="card-header">
-            <h2>1. Workload &amp; Algorithm</h2>
-            <div class="preset-group">
-              <select id="presetSelect" aria-label="Load sample workload">
-                <option value="">Load Sample Workload...</option>
-                <option value="convoy">Convoy Effect (FCFS vs SJF)</option>
-                <option value="balanced">Balanced Cloud Tasks</option>
-                <option value="rr-burst">Interactive Short + Long Jobs</option>
-                <option value="priority">Mixed Priority Tasks</option>
-              </select>
-              <button id="randomBtn" class="btn btn-secondary" type="button">Randomize</button>
-            </div>
-          </div>
-
-          <div class="controls-row">
-            <div class="field">
-              <label for="algoSelect">Scheduling Algorithm</label>
-              <select id="algoSelect">
-                <option value="fcfs">FCFS (First-Come, First-Served)</option>
-                <option value="sjf">SJF (Shortest Job First - Non-Preemptive)</option>
-                <option value="srtf">SRTF (Shortest Remaining Time First)</option>
-                <option value="rr">Round Robin (RR)</option>
-                <option value="priority">Priority (Non-Preemptive, 1 = Highest)</option>
-              </select>
-            </div>
-            <div class="field" id="quantumField" style="display: none;">
-              <label for="quantumInput">Time Quantum (q)</label>
-              <input id="quantumInput" type="number" min="1" max="50" value="2" />
-            </div>
-          </div>
-
-          <form id="addProcessForm" class="add-form">
-            <div class="field">
-              <label for="pidInput">PID</label>
-              <input id="pidInput" type="text" placeholder="P5" maxlength="8" required />
-            </div>
-            <div class="field">
-              <label for="arrivalInput">Arrival</label>
-              <input id="arrivalInput" type="number" min="0" value="0" required />
-            </div>
-            <div class="field">
-              <label for="burstInput">Burst</label>
-              <input id="burstInput" type="number" min="1" value="4" required />
-            </div>
-            <div class="field">
-              <label for="priorityInput">Priority</label>
-              <input id="priorityInput" type="number" min="1" max="20" value="1" required />
-            </div>
-            <button class="btn btn-primary" type="submit">+ Add</button>
-          </form>
-
-          <div class="table-wrap">
-            <table id="processTable">
-              <thead>
-                <tr>
-                  <th>PID</th>
-                  <th>Arrival Time</th>
-                  <th>Burst Time</th>
-                  <th>Priority</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-
-          <div class="action-bar">
-            <button id="runSimBtn" class="btn btn-primary btn-lg" type="button">Run Simulation</button>
-            <button id="compareAllBtn" class="btn btn-secondary" type="button">Compare All Algorithms</button>
-            <button id="clearProcessesBtn" class="btn btn-danger-outline" type="button">Clear</button>
-          </div>
-        </div>
-
-        <!-- Right Column: Gantt Chart & Playback -->
-        <div class="card">
-          <div class="card-header">
-            <h2>2. Gantt Chart &amp; Execution Sequence</h2>
-            <div class="playback-controls">
-              <button id="playPauseBtn" class="btn btn-secondary btn-sm" type="button">Play</button>
-              <button id="stepBtn" class="btn btn-secondary btn-sm" type="button">Step</button>
-              <button id="resetPlayBtn" class="btn btn-secondary btn-sm" type="button">Reset</button>
-              <label class="speed-label">
-                Speed
-                <input id="speedSlider" type="range" min="150" max="1200" step="50" value="500" />
-              </label>
-            </div>
-          </div>
-
-          <div class="status-strip">
-            <span>Clock: <strong id="clockDisplay">0</strong></span>
-            <span>Running: <strong id="runningDisplay">—</strong></span>
-            <span>Ready Queue: <strong id="readyQueueDisplay">—</strong></span>
-          </div>
-
-          <div id="ganttContainer" class="gantt-container">
-            <p class="empty-hint">Click <strong>Run Simulation</strong> to generate the Gantt chart.</p>
-          </div>
-
-          <div class="metrics-grid" id="summaryMetrics">
-            <div class="metric-box">
-              <span class="metric-label">Avg Turnaround</span>
-              <span class="metric-value" id="avgTatVal">—</span>
-            </div>
-            <div class="metric-box">
-              <span class="metric-label">Avg Waiting</span>
-              <span class="metric-value" id="avgWtVal">—</span>
-            </div>
-            <div class="metric-box">
-              <span class="metric-label">Avg Response</span>
-              <span class="metric-value" id="avgRtVal">—</span>
-            </div>
-            <div class="metric-box">
-              <span class="metric-label">CPU Utilization</span>
-              <span class="metric-value" id="cpuUtilVal">—</span>
-            </div>
-            <div class="metric-box">
-              <span class="metric-label">Throughput</span>
-              <span class="metric-value" id="throughputVal">—</span>
-            </div>
-            <div class="metric-box">
-              <span class="metric-label">Context Switches</span>
-              <span class="metric-value" id="csVal">—</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Detailed Results Table -->
-      <div class="card mt-16">
-        <div class="card-header">
-          <h2>3. Per-Process Scheduling Metrics</h2>
-        </div>
-        <div class="table-wrap">
-          <table id="resultsTable">
-            <thead>
-              <tr>
-                <th>PID</th>
-                <th>Arrival (AT)</th>
-                <th>Burst (BT)</th>
-                <th>Priority</th>
-                <th>Start</th>
-                <th>Completion (CT)</th>
-                <th>Turnaround (TAT)</th>
-                <th>Waiting (WT)</th>
-                <th>Response (RT)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td colspan="9" class="empty-hint">No simulation results yet.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Side-by-side Algorithm Comparison -->
-      <div class="card mt-16" id="comparisonCard" style="display: none;">
-        <div class="card-header">
-          <h2>4. Side-by-Side Algorithm Comparison</h2>
-          <span class="badge" id="comparisonQuantumBadge"></span>
-        </div>
-        <div class="table-wrap">
-          <table id="comparisonTable">
-            <thead>
-              <tr>
-                <th>Algorithm</th>
-                <th>Avg Turnaround</th>
-                <th>Avg Waiting</th>
-                <th>Avg Response</th>
-                <th>CPU Utilization</th>
-                <th>Throughput</th>
-                <th>Context Switches</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: VM RESOURCE ALLOCATION -->
-    <section id="tab-vm-allocator" class="tab-panel">
-      <div class="grid-two">
-        <div class="card">
-          <div class="card-header">
-            <h2>1. Host / Cloud VM Cluster</h2>
-            <select id="vmPolicySelect" aria-label="Allocation Policy">
-              <option value="first-fit">First-Fit Allocation</option>
-              <option value="best-fit">Best-Fit Allocation (Least Slack)</option>
-              <option value="worst-fit">Worst-Fit Allocation (Load Spread)</option>
-            </select>
-          </div>
-          <div class="controls-row">
-            <div class="field" style="flex: 2;">
-              <label for="hostPresetSelect">Add VM / Cloud Instance Preset</label>
-              <select id="hostPresetSelect">
-                <option value="vbox-2-2048">VirtualBox Local VM (2 vCPU, 2048 MB)</option>
-                <option value="ec2-t2-micro">AWS EC2 t2.micro (1 vCPU, 1024 MB)</option>
-                <option value="ec2-t3-small">AWS EC2 t3.small (2 vCPU, 2048 MB)</option>
-                <option value="ec2-c5-large">AWS EC2 c5.large (2 vCPU, 4096 MB)</option>
-                <option value="ec2-m5-xlarge">AWS EC2 m5.xlarge (4 vCPU, 16384 MB)</option>
-              </select>
-            </div>
-            <button id="addHostBtn" class="btn btn-primary" type="button" style="align-self: flex-end;">+ Add Host</button>
-          </div>
-
-          <div id="hostsList" class="hosts-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>2. Workload / Container Requests</h2>
-            <button id="runAllocBtn" class="btn btn-primary btn-sm" type="button">Allocate Resources</button>
-          </div>
-
-          <form id="addVmTaskForm" class="add-form">
-            <div class="field">
-              <label for="taskNameInput">Task</label>
-              <input id="taskNameInput" type="text" placeholder="Web-API" required />
-            </div>
-            <div class="field">
-              <label for="taskCpuInput">vCPUs</label>
-              <input id="taskCpuInput" type="number" min="0.5" step="0.5" value="1" required />
-            </div>
-            <div class="field">
-              <label for="taskRamInput">RAM (MB)</label>
-              <input id="taskRamInput" type="number" min="128" step="128" value="512" required />
-            </div>
-            <button class="btn btn-primary" type="submit">+ Add</button>
-          </form>
-
-          <div class="table-wrap">
-            <table id="vmTasksTable">
-              <thead>
-                <tr>
-                  <th>Workload</th>
-                  <th>vCPUs</th>
-                  <th>RAM (MB)</th>
-                  <th>Assigned Host</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div id="allocSummary" class="status-strip mt-16">
-            <span>Total Tasks: <strong id="allocTotal">0</strong></span>
-            <span>Allocated: <strong id="allocSuccess">0</strong></span>
-            <span>Rejected: <strong id="allocRejected">0</strong></span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: VIRTUALBOX VS EC2 LAB GUIDE -->
-    <section id="tab-cloud-lab" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <h2>VirtualBox (Ubuntu) vs. Amazon EC2 Comparison &amp; Lab Commands</h2>
-        </div>
-        <p class="lab-intro">
-          Use this reference alongside the scripts in <code>lab-scripts/</code> to execute sample CPU and memory workloads on both your local VirtualBox Ubuntu VM and your Amazon EC2 instance, then compare resource utilization.
-        </p>
-
-        <div class="table-wrap mt-16">
-          <table>
-            <thead>
-              <tr>
-                <th>Dimension</th>
-                <th>VirtualBox (Local Ubuntu VM)</th>
-                <th>Amazon EC2 (e.g., t2.micro / t3.small)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Hypervisor Type</strong></td>
-                <td>Type-2 (Hosted on your laptop/desktop OS)</td>
-                <td>Type-1 / AWS Nitro (Bare-metal cloud hypervisor)</td>
-              </tr>
-              <tr>
-                <td><strong>CPU Scheduling</strong></td>
-                <td>Host OS schedules VirtualBox vCPU threads</td>
-                <td>Hardware-assisted virtualization; burstable CPU credits on T-series</td>
-              </tr>
-              <tr>
-                <td><strong>Steal Time (<code>%st</code>)</strong></td>
-                <td>Usually 0% unless host machine is overloaded</td>
-                <td>Visible in <code>mpstat</code>/<code>top</code> when hypervisor throttles or shares physical cores</td>
-              </tr>
-              <tr>
-                <td><strong>Scalability &amp; Cost</strong></td>
-                <td>Bounded by local hardware RAM/CPU; free locally</td>
-                <td>Elastic scaling across instance families; pay-as-you-go / Free Tier</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="grid-two mt-16">
-          <div class="code-card">
-            <h3>Step A: Run Benchmark Script (VirtualBox &amp; EC2)</h3>
-            <pre><code>chmod +x lab-scripts/benchmark_vm.sh
-./lab-scripts/benchmark_vm.sh</code></pre>
-            <p class="muted">Installs <code>htop</code>, <code>sysstat</code>, and <code>stress-ng</code>, runs CPU &amp; memory stress workloads, and logs <code>mpstat</code>, <code>vmstat</code>, and <code>free -h</code>.</p>
-          </div>
-          <div class="code-card">
-            <h3>Step B: Deploy Simulator to EC2 with Nginx</h3>
-            <pre><code>chmod +x lab-scripts/deploy_ec2_nginx.sh
-sudo ./lab-scripts/deploy_ec2_nginx.sh</code></pre>
-            <p class="muted">Installs Nginx on Ubuntu EC2 and serves this simulator on Port 80 at <code>http://&lt;EC2_PUBLIC_IP&gt;</code>.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>
