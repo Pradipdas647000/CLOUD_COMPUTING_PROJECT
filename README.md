@@ -4,7 +4,7 @@ An interactive full-stack academic project that simulates OS CPU scheduling algo
 
 ---
 
-## Project Folder Structure
+## Project Folder Structure 
 
 ```text
 CLOUD_COMPUTING_PROJECT/
